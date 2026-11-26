@@ -45,6 +45,7 @@ function App() {
   const [error, setError] = useState("");
   const [editingTask, setEditingTask] = useState(null);
   const [editTitle, setEditTitle] = useState("");
+  const [toastMessage, setToastMessage] = useState("");
   const dialog = useRef(null);
 
   const activeCount = tasks.filter((task) => !task.completed).length;
@@ -67,6 +68,13 @@ function App() {
   useEffect(() => {
     if (editingTask) dialog.current?.showModal();
   }, [editingTask]);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+
+    const timeout = window.setTimeout(() => setToastMessage(""), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [toastMessage]);
 
   async function loadTasks() {
     setLoading(true);
@@ -118,6 +126,9 @@ function App() {
       setTasks((current) =>
         current.map((item) => item.id === task.id ? updatedTask : item)
       );
+      if (updatedTask.completed) {
+        setToastMessage(`${task.title} has been completed.`);
+      }
     } catch (err) {
       setError(err.message || "Couldn't update that task.");
     } finally {
@@ -254,7 +265,8 @@ function App() {
                       onClick={() => toggleTask(task)}
                       type="button"
                       disabled={saving}
-                      aria-label={task.completed ? "Mark as not completed" : "Mark as completed"}
+                      aria-label={task.completed ? "Mark as not done" : "Mark as done"}
+                      title={task.completed ? "Mark as not done." : "Mark as done."}
                       aria-pressed={task.completed}
                     >
                       {task.completed ? "✓" : ""}
@@ -288,6 +300,8 @@ function App() {
           <p className="footer-note">Make progress, not pressure.</p>
         </main>
       </div>
+
+      {toastMessage && <div className="toast" role="status" aria-live="polite">{toastMessage}</div>}
 
       <dialog ref={dialog} className="app-dialog" onClose={() => setEditingTask(null)}>
         <form className="dialog-content" onSubmit={saveTask}>
